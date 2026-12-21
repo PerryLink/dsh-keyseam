@@ -1,4 +1,4 @@
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import { defineTool as baseDefineTool, type InferArgs, type ParameterSchemaSpec, type ToolDefinition, type ValueSchemaSpec } from '@deepseek-ai/dsh-tools'
 import type { Context } from '@deepseek-ai/cordis'
 import {
   DEFAULT_SECRET_SEAM_CONFIG,
@@ -18,9 +18,19 @@ export const inject = {
   optional: ['dshMask'] as const,
 }
 
+type TextBlock = { type: 'text'; text: string }
+
+function defineTool<S extends ParameterSchemaSpec, R>(options: {
+  name: string
+  description: string
+  parameters: S
+  output: { schema: ValueSchemaSpec; render: (args: InferArgs<S>, value: any) => TextBlock[] }
+  execute: (args: InferArgs<S>, exec?: any) => Promise<R>
+}): ToolDefinition {
+  return baseDefineTool(options as never)
+}
+
 export interface SecretSeamContext extends Context {
-  provide?: (serviceName: string, service: unknown) => void
-  effect?: (fn: () => (() => void) | void) => void
   dshMask?: { registerFingerprint?: (fp: string) => void }
 }
 
@@ -40,7 +50,7 @@ export function createTools(vault: PerrylinkSecretService) {
         additionalProperties: false,
         properties: {
           count: { type: 'number', required: true },
-          refs: { type: 'array', required: true, items: { type: 'object' } },
+          refs: { type: 'array', required: true, items: { type: 'object', additionalProperties: true } },
         },
       },
       render: (_args, value: { count: number }) => text(`Found ${value.count} secret reference(s) (metadata only; zero plaintext).`),
@@ -61,7 +71,7 @@ export function createTools(vault: PerrylinkSecretService) {
         type: 'object',
         additionalProperties: false,
         properties: {
-          providers: { type: 'array', required: true, items: { type: 'object' } },
+          providers: { type: 'array', required: true, items: { type: 'object', additionalProperties: true } },
         },
       },
       render: (_args, value: { providers: Array<{ provider: string; available: boolean }> }) =>

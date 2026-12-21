@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { inspect } from 'node:util'
-import { HostSecretVault } from '../src/core.ts'
-import { chunkSecretForWindows, isBlockedInternalHost, reassembleWindowsChunks } from '../src/guards.ts'
-import { apply, createTools } from '../src/index.ts'
+import { HostSecretVault } from '../lib/core.js'
+import { chunkSecretForWindows, isBlockedInternalHost, reassembleWindowsChunks } from '../lib/guards.js'
+import { apply, createTools } from '../lib/index.js'
 
 test('secret_list_refs returns metadata only without plaintext', async () => {
   const vault = new HostSecretVault()

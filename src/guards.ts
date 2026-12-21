@@ -13,9 +13,15 @@ export function normalizeHost(raw: string): string {
   }
   if (trimmed.includes('://')) {
     const parsed = new URL(trimmed)
-    return parsed.hostname.toLowerCase()
+    return parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
   }
-  return trimmed.replace(/^\[|\]$/g, '').split(':')[0] ?? trimmed
+  if (trimmed.startsWith('[')) {
+    const end = trimmed.indexOf(']')
+    if (end > 0) return trimmed.slice(1, end)
+  }
+  if (isIP(trimmed) === 6) return trimmed
+  const colon = trimmed.indexOf(':')
+  return colon >= 0 ? trimmed.slice(0, colon) : trimmed
 }
 
 export function isBlockedInternalHost(host: string): boolean {
