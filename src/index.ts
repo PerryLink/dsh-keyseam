@@ -1,0 +1,110 @@
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { Context } from '@deepseek-ai/cordis'
+import {
+  DEFAULT_SECRET_SEAM_CONFIG,
+  type PerrylinkSecretService,
+  type SecretSeamConfig,
+} from './contracts.js'
+import { HostSecretVault } from './core.js'
+import { enforceSummaryBudget } from './guards.js'
+
+export * from './contracts.js'
+export * from './core.js'
+export * from './guards.js'
+
+export const name = 'dsh-keyseam'
+export const inject = {
+  required: ['tools'] as const,
+  optional: ['dshMask'] as const,
+}
+
+export interface SecretSeamContext extends Context {
+  provide?: (serviceName: string, service: unknown) => void
+  effect?: (fn: () => (() => void) | void) => void
+  dshMask?: { registerFingerprint?: (fp: string) => void }
+}
+
+const text = (value: string) => [{ type: 'text' as const, text: enforceSummaryBudget(value) }]
+
+export function createTools(vault: PerrylinkSecretService) {
+  const listRefs = defineTool({
+    name: 'secret_list_refs',
+    description:
+      'List available secret reference metadata (refId, provider, allowedHosts, allowedPlugins, status). Never returns plaintext secrets.',
+    parameters: {
+      callerPluginId: { type: 'string' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          count: { type: 'number', required: true },
+          refs: { type: 'array', required: true, items: { type: 'object' } },
+        },
+      },
+      render: (_args, value: { count: number }) => text(`Found ${value.count} secret reference(s) (metadata only; zero plaintext).`),
+    },
+    async execute(args) {
+      const refs = await vault.listRefs(args.callerPluginId || '*')
+      return { count: refs.length, refs }
+    },
+  })
+
+  const checkHealth = defineTool({
+    name: 'secret_check_health',
+    description:
+      'Check availability of host credential providers (OS keyring, 1Password CLI, Bitwarden CLI, env-readonly) without reading any secret values.',
+    parameters: {},
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          providers: { type: 'array', required: true, items: { type: 'object' } },
+        },
+      },
+      render: (_args, value: { providers: Array<{ provider: string; available: boolean }> }) =>
+        text(value.providers.map((p) => `${p.provider}: ${p.available ? 'ok' : 'unavailable'}`).join('; ')),
+    },
+    async execute() {
+      const providers = await vault.checkHealth()
+      return { providers }
+    },
+  })
+
+  return [listRefs, checkHealth]
+}
+
+export async function apply(
+  ctx: SecretSeamContext,
+  rawConfig: Partial<SecretSeamConfig> = {},
+): Promise<HostSecretVault> {
+  const config: SecretSeamConfig = { ...DEFAULT_SECRET_SEAM_CONFIG, ...rawConfig }
+  const vault = new HostSecretVault(config, {
+    onRegisterMask: (fp) => ctx.dshMask?.registerFingerprint?.(fp),
+  })
+
+  if (!config.enabled) return vault
+
+  ctx.provide?.('perrylinkSecret', vault)
+
+  const registerAll = () => {
+    for (const tool of createTools(vault)) {
+      ctx.tools.register(tool)
+    }
+  }
+
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(() => {
+      registerAll()
+      return () => {
+        // Disposes plugin resources cleanly on Cordis reload
+      }
+    })
+  } else {
+    registerAll()
+  }
+
+  return vault
+}

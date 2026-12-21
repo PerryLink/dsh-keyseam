@@ -1,0 +1,9 @@
+- insert:
+    - id: perrylink-secret-seam
+      name: 'dsh-keyseam'
+      config:
+        enabled: true
+        defaultProvider: os-keyring
+        windowsChunkBytes: 2048
+        allowEnvFallback: true
+        strictHostBinding: true

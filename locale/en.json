@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Secret Seam",
+    "description": "Zero-plaintext host-side credential injection seam with host/plugin binding and Windows Credential Manager chunking."
+  }
+}
