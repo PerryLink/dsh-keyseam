@@ -1,7 +1,7 @@
 {
   "name": "dsh-keyseam",
   "version": "0.1.0",
-  "description": "Zero-plaintext host-side credential injection seam for DeepSeek Harness: resolves secret handles in host memory with host/plugin binding and Windows Credential Manager 2,560-byte chunking, never exposing plaintext to LLM or logs.",
+  "description": "Zero-plaintext host-side credential injection seam for DeepSeek Harness: resolves secret handles in host memory with host/plugin binding and Windows Credential Manager 2,560-byte chunking, keeping plaintext isolated from LLM prompts and logs.",
   "type": "module",
   "main": "./lib/index.js",
   "types": "./lib/index.d.ts",
@@ -22,7 +22,9 @@
     "cordis.patch.yml",
     "icon.svg",
     "locale/*.json",
+    "docs/*.md",
     "README.md",
+    "README-zh.md",
     "LICENSE"
   ],
   "dsh": {
