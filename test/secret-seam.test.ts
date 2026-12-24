@@ -109,6 +109,7 @@ test('plugin apply registers exactly 2 tools and provides perrylinkSecret servic
   const registered: Array<{ name: string }> = []
   let providedName = ''
   await apply({
+    get: () => undefined,
     tools: { register: (t: { name: string }) => registered.push(t) },
     provide: (n: string) => { providedName = n },
   } as never)

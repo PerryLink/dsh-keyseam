@@ -13,10 +13,7 @@ export * from './core.js'
 export * from './guards.js'
 
 export const name = 'dsh-keyseam'
-export const inject = {
-  required: ['tools'] as const,
-  optional: ['dshMask'] as const,
-}
+export const inject = ['tools'] as const
 
 type TextBlock = { type: 'text'; text: string }
 
@@ -89,13 +86,13 @@ export function createTools(vault: PerrylinkSecretService) {
 export async function apply(
   ctx: SecretSeamContext,
   rawConfig: Partial<SecretSeamConfig> = {},
-): Promise<HostSecretVault> {
+): Promise<void> {
   const config: SecretSeamConfig = { ...DEFAULT_SECRET_SEAM_CONFIG, ...rawConfig }
   const vault = new HostSecretVault(config, {
-    onRegisterMask: (fp) => ctx.dshMask?.registerFingerprint?.(fp),
+    onRegisterMask: (fp) => ctx.get('dshMask')?.registerFingerprint?.(fp),
   })
 
-  if (!config.enabled) return vault
+  if (!config.enabled) return
 
   ctx.provide?.('perrylinkSecret', vault)
 
@@ -116,5 +113,4 @@ export async function apply(
     registerAll()
   }
 
-  return vault
 }
