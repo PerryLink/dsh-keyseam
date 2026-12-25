@@ -15,7 +15,16 @@ assert(pkg.engines?.dsh === '>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0',
 assert(/id:\s*perrylink-secret-seam\b/.test(patch), 'G2: cordis.patch.yml must declare id: perrylink-secret-seam')
 assert(pkg.dsh?.manifestVersion === 1 && pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'G3: Format 1 dsh manifest invalid')
 assert(Array.isArray(pkg.dsh?.capabilities) && pkg.dsh.capabilities.length > 0, 'G3: dsh.capabilities required')
-assert(existsSync(path.join(root, 'locale', 'en.json')) && existsSync(path.join(root, 'locale', 'zh-CN.json')), 'G3: locale/en.json and locale/zh-CN.json required')
+assert(existsSync(path.join(root, 'locale', 'en.json')) && existsSync(path.join(root, 'locale', 'zh.json')), 'G3: locale/en.json and locale/zh.json required')
+for (const lf of ['en.json', 'zh.json']) {
+  const lp = path.join(root, 'locale', lf)
+  if (existsSync(lp)) {
+    const loc = JSON.parse(readFileSync(lp, 'utf8'))
+    if (typeof loc?.meta?.detail === 'string' && loc.meta.detail.trim().length > 0) {
+      assert(existsSync(path.join(root, loc.meta.detail)), 'G3: DetailFailure - locale/' + lf + ' meta.detail missing: ' + loc.meta.detail)
+    }
+  }
+}
 assert(existsSync(path.join(root, 'icon.svg')) && statSync(path.join(root, 'icon.svg')).size <= 32 * 1024, 'G3: icon.svg must exist and be <=32 KiB')
 assert(!pkg.scripts?.postinstall && !pkg.scripts?.install, 'G4: postinstall/install scripts forbidden')
 
