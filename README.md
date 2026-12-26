@@ -12,15 +12,33 @@ DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · Zero runt
 
 ## Overview
 
-`dsh-keyseam` (Cordis Row ID: `perrylink-secret-seam`, service `perrylinkSecret`) provides a unified host-side credential resolution and `SecretLease` injection layer (`ctx.provide('perrylinkSecret', service)`) for all PerryLink connectors (SQL, email, calendar, GitLab/Gitee, PKM, API, SSH, and Kubernetes). Plaintext secrets stay strictly in host memory: `SecretLease` redacts `toJSON()`, `toString()`, and `util.inspect` to `[REDACTED:secretRef]`, strips plaintext from error stacks, enforces bidirectional `callerPluginId`/`targetHost`/`purpose` binding, and splits 4 KB+ certificates or JSON tokens into lossless 2,048-byte chunks for Windows Credential Manager's 2,560-byte limit.
+`dsh-keyseam` (profile ID `perrylink-secret-seam`, service `perrylinkSecret`) provides a unified host-side credential resolution and `SecretLease` injection layer (`ctx.provide('perrylinkSecret', service)`) for all PerryLink connectors (SQL, email, calendar, GitLab/Gitee, PKM, API, SSH, and Kubernetes). Plaintext secrets stay strictly in host memory: `SecretLease` redacts `toJSON()`, `toString()`, and `util.inspect` to `[REDACTED:secretRef]`, strips plaintext from error stacks, enforces bidirectional `callerPluginId`/`targetHost`/`purpose` binding, and splits 4 KB+ certificates or JSON tokens into lossless 2,048-byte chunks for Windows Credential Manager's 2,560-byte limit.
 
 ## Quick Start
 
-Install the plugin and add its profile patch (`cordis.patch.yml`):
+> **Credential Boundary (Read First)**: PerryLink connectors (`dsh-sqlbox`, `dsh-cal`, `dsh-gitforge`, `dsh-mailgate`, `dsh-api-lab`, `dsh-issues`, `dsh-ops-pilot`) use **`dsh-keyseam` (`perrylinkSecret`)**. By contrast, `dsh-mcp-panel` uses DSH's native `credentials` service (`${credential:REF}`).
+
+### 1. Install the plugin
 
 ```bash
-dsh plugin install dsh-keyseam
+dsh plugin --profile <name> add dsh-keyseam
+# Replace <name> with `desktop` (DSH Desktop) or `web` (CLI/Web); Desktop and CLI plugin lists are independent.
 ```
+
+### 2. Store your first secret (pick the fastest path)
+
+- **Path A — 10-second `env-readonly` smoke test (recommended first run)**:
+  ```sh
+  # macOS / Linux
+  export MY_API_TOKEN="your-secret-value"
+  # Windows (PowerShell)
+  $env:MY_API_TOKEN = "your-secret-value"
+  ```
+- **Path B — Persistent OS Keyring (`os-keyring`)**:
+  - **macOS Keychain**: `security add-generic-password -a "$USER" -s "dsh-keyseam:<refId>" -w`
+  - **Windows Credential Manager**: Store under target `dsh-keyseam:<refId>` (note: Windows caps each entry at 2,560 bytes; for 4 KB+ certs/JSON tokens, use the programmatic chunking API or `env-readonly` rather than pasting manually in the GUI).
+
+### 3. Add profile config & verify in 5 seconds
 
 ```yaml
 - insert:
@@ -34,7 +52,7 @@ dsh plugin install dsh-keyseam
         strictHostBinding: true
 ```
 
-Run `secret_check_health` to verify backend availability (OS Keyring, 1Password CLI, Bitwarden CLI, or `env-readonly`) and `secret_list_refs` to inspect registered handles without exposing any secret values.
+After restarting your profile, ask DSH to run `secret_check_health` (checks OS Keyring / 1Password CLI / Bitwarden CLI / `env-readonly`) and `secret_list_refs` (lists registered handles with zero plaintext).
 
 ## Core Capabilities
 
@@ -67,9 +85,9 @@ Configurable options include `enabled` (`true`), `defaultProvider` (`os-keyring`
 
 ## Compatibility
 
-- **DeepSeek Harness**: `>=0.4.0-alpha.1 <0.5.0-0`
+- **DeepSeek Harness**: `>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
 - **Node.js**: `>=24.9.0 <25`
-- **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0`
+- **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1 || ~4.2.2-alpha.3`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
 - **Runtime dependencies**: None (zero dependencies)
 
 ## Extensions & Advanced Usage

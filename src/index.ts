@@ -7,6 +7,7 @@ import {
 } from './contracts.js'
 import { HostSecretVault } from './core.js'
 import { enforceSummaryBudget } from './guards.js'
+import { formatSetupHintText, toStructuredSetupHint, type SetupHintPayload } from './internal/setup-hint.js'
 
 export * from './contracts.js'
 export * from './core.js'
@@ -48,12 +49,28 @@ export function createTools(vault: PerrylinkSecretService) {
         properties: {
           count: { type: 'number', required: true },
           refs: { type: 'array', required: true, items: { type: 'object', additionalProperties: true } },
+          setupHint: { type: 'object', additionalProperties: true },
         },
       },
-      render: (_args, value: { count: number }) => text(`Found ${value.count} secret reference(s) (metadata only; zero plaintext).`),
+      render: (_args, value: { count: number; setupHint?: SetupHintPayload }) =>
+        value.setupHint
+          ? text(formatSetupHintText(value.setupHint))
+          : text(`Found ${value.count} secret reference(s) (metadata only; zero plaintext).`),
     },
     async execute(args) {
       const refs = await vault.listRefs(args.callerPluginId || '*')
+      if (refs.length === 0) {
+        return {
+          count: 0,
+          refs,
+          setupHint: toStructuredSetupHint({
+            code: 'E_SECRET_NO_REFS',
+            summary: '尚未注册任何密钥引用（secret refs 为空）',
+            nextAction: '先通过宿主环境注册只读环境变量引用（env-readonly）或系统钥匙串（os-keyring），并绑定 allowedHosts 与 allowedPlugins',
+            yamlSnippet: 'dsh-keyseam:\n  enabled: true\n  allowEnvFallback: true\n  strictHostBinding: true',
+          }),
+        }
+      }
       return { count: refs.length, refs }
     },
   })

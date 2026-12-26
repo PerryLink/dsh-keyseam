@@ -12,15 +12,33 @@ DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · 零运行
 
 ## 简介
 
-`dsh-keyseam`（Cordis Row ID：`perrylink-secret-seam`，服务名：`perrylinkSecret`）为 PerryLink 全家桶连接器（SQL、邮件、日历、GitLab/Gitee、PKM、API、SSH、K8s）提供统一的宿主侧凭证解析与 `SecretLease` 句柄注入服务（`ctx.provide('perrylinkSecret', service)`）。明文凭证严格停留在宿主内存中：`SecretLease` 的 `toJSON()`/`toString()`/`util.inspect` 恒返回 `[REDACTED:secretRef]`，回调异常堆栈自动剥离明文，强制校验 `callerPluginId`/`targetHost`/`purpose` 双向绑定，并针对 Windows 凭据管理器 2,560 字节上限提供 2,048 字节无损分片重组。
+`dsh-keyseam`（配置 ID：`perrylink-secret-seam`，服务名：`perrylinkSecret`）为 PerryLink 全家桶连接器（SQL、邮件、日历、GitLab/Gitee、PKM、API、SSH、K8s）提供统一的宿主侧凭证解析与 `SecretLease` 句柄注入服务（`ctx.provide('perrylinkSecret', service)`）。明文凭证严格停留在宿主内存中：`SecretLease` 的 `toJSON()`/`toString()`/`util.inspect` 恒返回 `[REDACTED:secretRef]`，回调异常堆栈自动剥离明文，强制校验 `callerPluginId`/`targetHost`/`purpose` 双向绑定，并针对 Windows 凭据管理器 2,560 字节上限提供 2,048 字节无损分片重组。
 
 ## 快速上手
 
-安装插件并在 Profile 中引入 `cordis.patch.yml`：
+> **双凭证体系先说清楚**：PerryLink 全家桶连接器（`dsh-sqlbox`、`dsh-cal`、`dsh-gitforge`、`dsh-mailgate`、`dsh-api-lab`、`dsh-issues`、`dsh-ops-pilot`）统一走 **`dsh-keyseam`（`perrylinkSecret`）**；而 `dsh-mcp-panel` 走 DSH 原生 `credentials` 服务（`${credential:REF}`），两者互不冲突但不要配错位置。
+
+### 1. 安装插件
 
 ```bash
-dsh plugin install dsh-keyseam
+dsh plugin --profile <name> add dsh-keyseam
+# 将 <name> 替换为 desktop（桌面端）或 web（命令行/网页端）；桌面端与 CLI 插件列表相互独立
 ```
+
+### 2. 30 秒录入第一条密钥（二选一）
+
+- **方式 A：10 秒环境变量速通（推荐首次验活）**：
+  ```sh
+  # macOS / Linux
+  export MY_API_TOKEN="你的密钥值"
+  # Windows (PowerShell)
+  $env:MY_API_TOKEN = "你的密钥值"
+  ```
+- **方式 B：持久化写入系统钥匙串（`os-keyring`）**：
+  - **macOS Keychain**：`security add-generic-password -a "$USER" -s "dsh-keyseam:<refId>" -w`
+  - **Windows 凭据管理器**：按目标名 `dsh-keyseam:<refId>` 写入（注意：Windows 图形界面单条上限 2,560 字节，超过 4 KB 的证书或 JSON Token 请走分片 API 或方式 A，切勿在图形界面手工截断粘贴）。
+
+### 3. 配置并 5 秒验活
 
 ```yaml
 - insert:
@@ -34,7 +52,7 @@ dsh plugin install dsh-keyseam
         strictHostBinding: true
 ```
 
-运行 `secret_check_health` 检查本地后端（OS Keyring / 1Password CLI / Bitwarden CLI / `env-readonly`）健康状态，运行 `secret_list_refs` 查看已注册凭证句柄元数据。
+重启对应 profile 后，在对话中让 DSH 运行 `secret_check_health` 检查本地后端（OS Keyring / 1Password CLI / Bitwarden CLI / `env-readonly`）健康状态，再运行 `secret_list_refs` 查看已注册凭证句柄元数据（全程零明文）。
 
 ## 核心能力
 
@@ -67,9 +85,9 @@ dsh plugin install dsh-keyseam
 
 ## 兼容性
 
-- **DeepSeek Harness**：`>=0.4.0-alpha.1 <0.5.0-0`
+- **DeepSeek Harness**：`>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
 - **Node.js**：`>=24.9.0 <25`
-- **对等依赖**：`@deepseek-ai/cordis ^4.2.1`、`@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0`
+- **对等依赖**：`@deepseek-ai/cordis ^4.2.1 || ~4.2.2-alpha.3`、`@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
 - **运行时依赖**：无（零依赖）
 
 ## 扩展与进阶
