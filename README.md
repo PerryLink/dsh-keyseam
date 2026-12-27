@@ -1,44 +1,46 @@
 # dsh-keyseam
 
+[简体中文](README.md) · [English](README-en.md)
+
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE) [![DSH plugin](https://img.shields.io/badge/dsh--plugin-✅-green)](https://github.com/topics/dsh-plugin)
 
-English | [简体中文](README-zh.md)
+[English](README.md) | 简体中文
 
-**Zero-plaintext host-side credential injection seam for DeepSeek Harness — resolves `SecretLease` handles in host memory with host/plugin binding and Windows Credential Manager 2,560-byte chunking.**
+**面向 DeepSeek Harness 的零明文宿主侧凭证注入底座：在宿主内存中解析 `SecretLease` 句柄，支持插件与目标主机双向绑定以及 Windows 凭据管理器 2,560 字节自动分片。**
 
 <!-- automd:compat -->
-DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · Zero runtime dependencies
+DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · 零运行时依赖
 <!-- /automd:compat -->
 
-## Overview
+## 简介
 
-`dsh-keyseam` (profile ID `perrylink-secret-seam`, service `perrylinkSecret`) provides a unified host-side credential resolution and `SecretLease` injection layer (`ctx.provide('perrylinkSecret', service)`) for all PerryLink connectors (SQL, email, calendar, GitLab/Gitee, PKM, API, SSH, and Kubernetes). Plaintext secrets stay strictly in host memory: `SecretLease` redacts `toJSON()`, `toString()`, and `util.inspect` to `[REDACTED:secretRef]`, strips plaintext from error stacks, enforces bidirectional `callerPluginId`/`targetHost`/`purpose` binding, and splits 4 KB+ certificates or JSON tokens into lossless 2,048-byte chunks for Windows Credential Manager's 2,560-byte limit.
+`dsh-keyseam`（配置 ID：`perrylink-secret-seam`，服务名：`perrylinkSecret`）为 PerryLink 全家桶连接器（SQL、邮件、日历、GitLab/Gitee、PKM、API、SSH、K8s）提供统一的宿主侧凭证解析与 `SecretLease` 句柄注入服务（`ctx.provide('perrylinkSecret', service)`）。明文凭证严格停留在宿主内存中：`SecretLease` 的 `toJSON()`/`toString()`/`util.inspect` 恒返回 `[REDACTED:secretRef]`，回调异常堆栈自动剥离明文，强制校验 `callerPluginId`/`targetHost`/`purpose` 双向绑定，并针对 Windows 凭据管理器 2,560 字节上限提供 2,048 字节无损分片重组。
 
-## Quick Start
+## 快速上手
 
-> **Credential Boundary (Read First)**: PerryLink connectors (`dsh-sqlbox`, `dsh-cal`, `dsh-gitforge`, `dsh-mailgate`, `dsh-api-lab`, `dsh-issues`, `dsh-ops-pilot`) use **`dsh-keyseam` (`perrylinkSecret`)**. By contrast, `dsh-mcp-panel` uses DSH's native `credentials` service (`${credential:REF}`).
+> **双凭证体系先说清楚**：PerryLink 全家桶连接器（`dsh-sqlbox`、`dsh-cal`、`dsh-gitforge`、`dsh-mailgate`、`dsh-api-lab`、`dsh-issues`、`dsh-ops-pilot`）统一走 **`dsh-keyseam`（`perrylinkSecret`）**；而 `dsh-mcp-panel` 走 DSH 原生 `credentials` 服务（`${credential:REF}`），两者互不冲突但不要配错位置。
 
-### 1. Install the plugin
+### 1. 安装插件
 
 ```bash
 dsh plugin --profile <name> add dsh-keyseam
-# Replace <name> with `desktop` (DSH Desktop) or `web` (CLI/Web); Desktop and CLI plugin lists are independent.
+# 将 <name> 替换为 desktop（桌面端）或 web（命令行/网页端）；桌面端与 CLI 插件列表相互独立
 ```
 
-### 2. Store your first secret (pick the fastest path)
+### 2. 30 秒录入第一条密钥（二选一）
 
-- **Path A — 10-second `env-readonly` smoke test (recommended first run)**:
+- **方式 A：10 秒环境变量速通（推荐首次验活）**：
   ```sh
   # macOS / Linux
-  export MY_API_TOKEN="your-secret-value"
+  export MY_API_TOKEN="你的密钥值"
   # Windows (PowerShell)
-  $env:MY_API_TOKEN = "your-secret-value"
+  $env:MY_API_TOKEN = "你的密钥值"
   ```
-- **Path B — Persistent OS Keyring (`os-keyring`)**:
-  - **macOS Keychain**: `security add-generic-password -a "$USER" -s "dsh-keyseam:<refId>" -w`
-  - **Windows Credential Manager**: Store under target `dsh-keyseam:<refId>` (note: Windows caps each entry at 2,560 bytes; for 4 KB+ certs/JSON tokens, use the programmatic chunking API or `env-readonly` rather than pasting manually in the GUI).
+- **方式 B：持久化写入系统钥匙串（`os-keyring`）**：
+  - **macOS Keychain**：`security add-generic-password -a "$USER" -s "dsh-keyseam:<refId>" -w`
+  - **Windows 凭据管理器**：按目标名 `dsh-keyseam:<refId>` 写入（注意：Windows 图形界面单条上限 2,560 字节，超过 4 KB 的证书或 JSON Token 请走分片 API 或方式 A，切勿在图形界面手工截断粘贴）。
 
-### 3. Add profile config & verify in 5 seconds
+### 3. 配置并 5 秒验活
 
 ```yaml
 - insert:
@@ -52,72 +54,77 @@ dsh plugin --profile <name> add dsh-keyseam
         strictHostBinding: true
 ```
 
-After restarting your profile, ask DSH to run `secret_check_health` (checks OS Keyring / 1Password CLI / Bitwarden CLI / `env-readonly`) and `secret_list_refs` (lists registered handles with zero plaintext).
+重启对应 profile 后，在对话中让 DSH 运行 `secret_check_health` 检查本地后端（OS Keyring / 1Password CLI / Bitwarden CLI / `env-readonly`）健康状态，再运行 `secret_list_refs` 查看已注册凭证句柄元数据（全程零明文）。
 
-## Core Capabilities
 
-- **Zero-plaintext LLM isolation**: Exposes only two read-only metadata tools (`secret_list_refs`, `secret_check_health`); `SecretLease` instances serialize as `[REDACTED:secretRef]` across `toJSON()`, `toString()`, and `util.inspect`, and scrub plaintext from callback stack traces.
-- **Host & plugin bidirectional binding**: `acquireLease` validates `callerPluginId`, `targetHost`, and `purpose`, blocking SSRF-based credential redirection across plugins or domains.
-- **Windows Credential Manager chunking**: Automatically splits credentials larger than 2,048 bytes (such as 4 KB+ TLS certificates or JSON OAuth tokens) to fit within the 2,560-byte Windows Credential Manager ceiling and reassembles them losslessly.
-- **Dynamic redaction sync**: Supports registering live sensitive-value fingerprints with `dsh-mask` for outbound leak prevention.
+### 从 DSH Desktop 市场安装
 
-## How It Works
+所有 PerryLink 插件均可在 DSH Desktop 内置市场中浏览：**市场 → 来源 → 添加来源 → 粘贴** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **→ 选中**。安装仍需通过市场的 npm 身份校验与你的确认。
 
-Downstream connector plugins request a `SecretLease` from `ctx.perrylinkSecret.acquireLease({ refId, callerPluginId, targetHost, purpose })`. `dsh-keyseam` verifies the caller and destination host binding, resolves the secret from the configured backend (reassembling Windows Credential Manager chunks when applicable), injects the value strictly inside the host-side callback, and redacts any serialization or exception output.
+## 核心能力
 
-## Commands, Tools & UI
+- **零明文入模隔离**：仅向模型暴露 2 个只读元数据工具（`secret_list_refs`、`secret_check_health`）；`SecretLease` 在任何序列化或日志打印中恒输出 `[REDACTED:secretRef]`，异常堆栈自动脱敏。
+- **插件与主机双向绑定**：`acquireLease` 强制校验 `callerPluginId`、`targetHost` 与 `purpose`，防止 SSRF 借道跨插件窃取凭证。
+- **Windows 一等公民分片**：针对 Windows Credential Manager `2,560` 字节上限自动按 `2,048` 字节分片存储与无损重组，完整支持 4 KB+ 证书与 JSON Token。
+- **动态脱敏联动**：支持向 `dsh-mask` 注册动态敏感值指纹，联动拦截上下文泄漏。
 
-| Tool | Access | Purpose |
+## 工作原理
+
+下游连接器通过 `ctx.perrylinkSecret.acquireLease({ refId, callerPluginId, targetHost, purpose })` 申请凭证租约。`dsh-keyseam` 校验调用插件与目标主机绑定关系后，从指定后端解析凭证（Windows 大凭证自动分片重组），仅在宿主侧回调内注入真实值，并对序列化输出与错误堆栈执行强制脱敏。
+
+## 命令、工具与界面
+
+| 工具 | 权限属性 | 用途 |
 |---|---|---|
-| `secret_list_refs` | Read-only | List registered secret handles (`refId`, provider, allowed hosts, expiration) with zero plaintext |
-| `secret_check_health` | Read-only | Check availability of OS Keyring, 1Password CLI, Bitwarden CLI, and `env-readonly` backends |
+| `secret_list_refs` | 只读 | 列出已注册凭证的 `refId`、Provider、允许主机与过期状态（零明文） |
+| `secret_check_health` | 只读 | 检查 OS Keyring / 1Password CLI / Bitwarden CLI / `env-readonly` 可用状态 |
 
-## Configuration
+## 配置
 
-Configurable options include `enabled` (`true`), `defaultProvider` (`os-keyring`), `windowsChunkBytes` (`2048`), `allowEnvFallback` (`true`), and `strictHostBinding` (`true`). See [docs/configuration.md](docs/configuration.md) for the complete schema.
+支持 `enabled`（`true`）、`defaultProvider`（`os-keyring`）、`windowsChunkBytes`（`2048`）、`allowEnvFallback`（`true`）与 `strictHostBinding`（`true`）。完整配置说明见 [docs/configuration.md](docs/configuration.md)。
 
-## Security Boundaries, Permissions & Known Limitations
+## 安全边界、权限与已知限制
 
-- **Zero network access & zero native builds**: Runs completely locally with zero runtime dependencies and zero `postinstall` native compilation.
-- **Host-only secret resolution**: Plaintext values are never returned by any tool or printed to logs; models only see handle metadata (`refId`, provider, allowed hosts, expiration).
-- **Strict host/plugin binding**: With `strictHostBinding: true`, a credential bound to one connector or host cannot be leased by another plugin or redirected to an unauthorized domain.
-- **Not a GUI password vault**: Provides a programmatic credential seam for DSH plugins rather than a standalone desktop password manager UI.
+- **零网络、零原生编译**：纯本地运行，零运行时依赖，不执行任何 `postinstall` 原生构建。
+- **宿主侧严格隔离**：任何工具与日志均不返回明文密码，模型仅可见句柄元数据（`refId`、Provider、允许主机与过期状态）。
+- **主机与插件强绑定**：启用 `strictHostBinding: true` 时，绑定至特定插件或主机的凭证不可被其他插件或域名借用。
+- **定位边界**：作为 DSH 插件的宿主侧凭证注入底座，不提供独立图形化密码管理器界面。
 
-## Compatibility
+## 兼容性
 
-- **DeepSeek Harness**: `>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
-- **Node.js**: `>=24.9.0 <25`
-- **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1 || ~4.2.2-alpha.3`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
-- **Runtime dependencies**: None (zero dependencies)
+- **DeepSeek Harness**：`>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
+- **Node.js**：`>=24.9.0 <25`
+- **对等依赖**：`@deepseek-ai/cordis ^4.2.1 || ~4.2.2-alpha.3`、`@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
+- **运行时依赖**：无（零依赖）
 
-## Extensions & Advanced Usage
+## 扩展与进阶
 
-- **Pair with `dsh-mask`**: Register dynamic secret fingerprints so accidental echoes in tool outputs are automatically redacted before entering model context.
-- **Multi-connector shared foundation**: Install once and share across `dsh-cal`, `dsh-mailgate`, `dsh-gitforge`, `dsh-pkm`, and `dsh-sqlbox`.
+- **联动 `dsh-mask`**：向脱敏插件注册动态敏感值指纹，在工具输出进入上下文前实时拦截意外回显。
+- **全家桶统一认证底座**：一次安装即可为 `dsh-cal`、`dsh-mailgate`、`dsh-gitforge`、`dsh-pkm`、`dsh-sqlbox` 等连接器提供统一零明文认证。
 
 ## FAQ
 
-**Can the LLM ever read a raw password or API key from `dsh-keyseam`?**
-No. Both model-facing tools (`secret_list_refs`, `secret_check_health`) return only handle metadata, and `SecretLease` objects always redact themselves to `[REDACTED:secretRef]`.
+**大模型能通过工具读到明文密码或 API Key 吗？**
+不能。`secret_list_refs` 与 `secret_check_health` 仅返回元数据，`SecretLease` 任何序列化操作恒返回 `[REDACTED:secretRef]`。
 
-**Why does `dsh-keyseam` chunk secrets at 2,048 bytes on Windows?**
-Windows Credential Manager caps individual credential blobs at 2,560 bytes; 2,048-byte chunking lets 4 KB+ certificates and JSON tokens store and reassemble cleanly without native binaries.
+**为什么在 Windows 上默认按 2,048 字节分片？**
+Windows 凭据管理器单条凭据上限为 2,560 字节；按 2,048 字节分片可在零原生二进制依赖下无损存取 4 KB+ 证书与 JSON Token。
 
-**Does `dsh-keyseam` require native C++ compilation during install?**
-No. It ships zero runtime dependencies and zero `postinstall` scripts.
+**安装 `dsh-keyseam` 需要本地 C++ 编译环境吗？**
+不需要。插件零运行时依赖、无 `postinstall` 脚本。
 
-## Ecosystem & Interoperability
+## 生态与互操作
 
-`dsh-keyseam` (`perrylink-secret-seam`) is the core Wave 1 credential foundation powering `dsh-cal`, `dsh-mailgate`, `dsh-gitforge`, `dsh-pkm`, and `dsh-mask`. Browse the full catalog in [docs/family.md](docs/family.md).
+`dsh-keyseam`（`perrylink-secret-seam`）是 PerryLink Wave 1 核心凭证底座，支撑 `dsh-cal`、`dsh-mailgate`、`dsh-gitforge`、`dsh-pkm` 与 `dsh-mask`。完整插件家族见 [docs/family.md](docs/family.md)。
 
-## Development & License
+## 开发与许可证
 
 ```bash
 pnpm install
 pnpm run check
 ```
 
-Licensed under the [Apache-2.0](LICENSE) license.
+基于 [Apache-2.0](LICENSE) 许可证开源。
 
 <!-- automd:footer -->
 <!-- /automd:footer -->

@@ -7,7 +7,7 @@
 **面向 DeepSeek Harness 的零明文宿主侧凭证注入底座：在宿主内存中解析 `SecretLease` 句柄，支持插件与目标主机双向绑定以及 Windows 凭据管理器 2,560 字节自动分片。**
 
 <!-- automd:compat -->
-DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · 零运行时依赖
+DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · 零运行时依赖
 <!-- /automd:compat -->
 
 ## 简介
