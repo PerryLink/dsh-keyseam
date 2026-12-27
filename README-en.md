@@ -9,7 +9,7 @@ English | [简体中文](README-zh.md)
 **Zero-plaintext host-side credential injection seam for DeepSeek Harness — resolves `SecretLease` handles in host memory with host/plugin binding and Windows Credential Manager 2,560-byte chunking.**
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · Zero runtime dependencies
+DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · Zero runtime dependencies
 <!-- /automd:compat -->
 
 ## Overview
@@ -88,7 +88,7 @@ Configurable options include `enabled` (`true`), `defaultProvider` (`os-keyring`
 ## Compatibility
 
 - **DeepSeek Harness**: `>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
-- **Node.js**: `>=24.9.0 <25`
+- **Node.js**: `>=24.9.0 <25 || >=26.13.1`
 - **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1 || ~4.2.2-alpha.3`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
 - **Runtime dependencies**: None (zero dependencies)
 
