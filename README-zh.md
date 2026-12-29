@@ -16,7 +16,7 @@ DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 ·
 
 ## 快速上手
 
-> **双凭证体系先说清楚**：PerryLink 全家桶连接器（`dsh-sqlbox`、`dsh-cal`、`dsh-gitforge`、`dsh-mailgate`、`dsh-api-lab`、`dsh-issues`、`dsh-ops-pilot`）统一走 **`dsh-keyseam`（`perrylinkSecret`）**；而 `dsh-mcp-panel` 走 DSH 原生 `credentials` 服务（`${credential:REF}`），两者互不冲突但不要配错位置。
+> **双凭证体系先说清楚**：PerryLink 全家桶连接器（`dsh-sqlbox`、`dsh-cal`、`dsh-forge-git`、`dsh-mailgate`、`dsh-api-lab`、`dsh-issues`、`dsh-ops-pilot`）统一走 **`dsh-keyseam`（`perrylinkSecret`）**；而 `dsh-mcp-panel` 走 DSH 原生 `credentials` 服务（`${credential:REF}`），两者互不冲突但不要配错位置。
 
 ### 1. 安装插件
 
@@ -93,7 +93,7 @@ dsh plugin --profile <name> add dsh-keyseam
 ## 扩展与进阶
 
 - **联动 `dsh-mask`**：向脱敏插件注册动态敏感值指纹，在工具输出进入上下文前实时拦截意外回显。
-- **全家桶统一认证底座**：一次安装即可为 `dsh-cal`、`dsh-mailgate`、`dsh-gitforge`、`dsh-pkm`、`dsh-sqlbox` 等连接器提供统一零明文认证。
+- **全家桶统一认证底座**：一次安装即可为 `dsh-cal`、`dsh-mailgate`、`dsh-forge-git`、`dsh-pkm`、`dsh-sqlbox` 等连接器提供统一零明文认证。
 
 ## FAQ
 
@@ -108,7 +108,7 @@ Windows 凭据管理器单条凭据上限为 2,560 字节；按 2,048 字节分�
 
 ## 生态与互操作
 
-`dsh-keyseam`（`perrylink-secret-seam`）是 PerryLink Wave 1 核心凭证底座，支撑 `dsh-cal`、`dsh-mailgate`、`dsh-gitforge`、`dsh-pkm` 与 `dsh-mask`。完整插件家族见 [docs/family.md](docs/family.md)。
+`dsh-keyseam`（`perrylink-secret-seam`）是 PerryLink Wave 1 核心凭证底座，支撑 `dsh-cal`、`dsh-mailgate`、`dsh-forge-git`、`dsh-pkm` 与 `dsh-mask`。完整插件家族见 [docs/family.md](docs/family.md)。
 
 ## 开发与许可证
 

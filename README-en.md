@@ -18,7 +18,7 @@ DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 ·
 
 ## Quick Start
 
-> **Credential Boundary (Read First)**: PerryLink connectors (`dsh-sqlbox`, `dsh-cal`, `dsh-gitforge`, `dsh-mailgate`, `dsh-api-lab`, `dsh-issues`, `dsh-ops-pilot`) use **`dsh-keyseam` (`perrylinkSecret`)**. By contrast, `dsh-mcp-panel` uses DSH's native `credentials` service (`${credential:REF}`).
+> **Credential Boundary (Read First)**: PerryLink connectors (`dsh-sqlbox`, `dsh-cal`, `dsh-forge-git`, `dsh-mailgate`, `dsh-api-lab`, `dsh-issues`, `dsh-ops-pilot`) use **`dsh-keyseam` (`perrylinkSecret`)**. By contrast, `dsh-mcp-panel` uses DSH's native `credentials` service (`${credential:REF}`).
 
 ### 1. Install the plugin
 
@@ -95,7 +95,7 @@ Configurable options include `enabled` (`true`), `defaultProvider` (`os-keyring`
 ## Extensions & Advanced Usage
 
 - **Pair with `dsh-mask`**: Register dynamic secret fingerprints so accidental echoes in tool outputs are automatically redacted before entering model context.
-- **Multi-connector shared foundation**: Install once and share across `dsh-cal`, `dsh-mailgate`, `dsh-gitforge`, `dsh-pkm`, and `dsh-sqlbox`.
+- **Multi-connector shared foundation**: Install once and share across `dsh-cal`, `dsh-mailgate`, `dsh-forge-git`, `dsh-pkm`, and `dsh-sqlbox`.
 
 ## FAQ
 
@@ -110,7 +110,7 @@ No. It ships zero runtime dependencies and zero `postinstall` scripts.
 
 ## Ecosystem & Interoperability
 
-`dsh-keyseam` (`perrylink-secret-seam`) is the core Wave 1 credential foundation powering `dsh-cal`, `dsh-mailgate`, `dsh-gitforge`, `dsh-pkm`, and `dsh-mask`. Browse the full catalog in [docs/family.md](docs/family.md).
+`dsh-keyseam` (`perrylink-secret-seam`) is the core Wave 1 credential foundation powering `dsh-cal`, `dsh-mailgate`, `dsh-forge-git`, `dsh-pkm`, and `dsh-mask`. Browse the full catalog in [docs/family.md](docs/family.md).
 
 ## Development & License
 

@@ -29,13 +29,13 @@ test('authorized plugin acquires lease with host binding and never leaks plainte
     refId: 'gitlab-corp',
     provider: 'os-keyring',
     allowedHosts: ['*.corp.example'],
-    allowedPlugins: ['dsh-gitforge'],
+    allowedPlugins: ['dsh-forge-git'],
     value: secretValue,
   })
 
   const lease = await vault.acquireLease({
     refId: 'gitlab-corp',
-    callerPluginId: 'dsh-gitforge',
+    callerPluginId: 'dsh-forge-git',
     targetHost: 'git.corp.example',
     purpose: 'fetch-mr-diff',
   })
