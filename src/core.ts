@@ -3,6 +3,9 @@ import {
   DEFAULT_SECRET_SEAM_CONFIG,
   SecretSeamError,
   type AcquireLeaseParams,
+  type HydrateSecretParams,
+  type HydrateSecretResult,
+  type NativeCredentialBridgeEntry,
   type PerrylinkSecretService,
   type ProviderHealth,
   type SecretLease,
@@ -186,7 +189,59 @@ export class HostSecretVault implements PerrylinkSecretService {
     return Object.freeze(lease)
   }
 
+  async hydrateRef(params: HydrateSecretParams): Promise<HydrateSecretResult> {
+    if (params.confirmedByUser !== true) {
+      throw new SecretSeamError(
+        'E_SECRET_CONFIRMATION_REQUIRED',
+        'hydrateRef requires explicit confirmedByUser=true',
+      )
+    }
+    if (this.#config.strictHostBinding && params.allowedHosts.length === 0) {
+      throw new SecretSeamError(
+        'E_SECRET_HOST_BINDING_REQUIRED',
+        'strictHostBinding requires at least one allowed host when hydrating a secret ref',
+      )
+    }
+    const meta = this.putSecret({
+      refId: params.refId,
+      provider: params.provider,
+      allowedHosts: params.allowedHosts,
+      allowedPlugins: params.allowedPlugins,
+      value: params.value,
+      expiresAt: params.expiresAt,
+    })
+    const alias = toNativeCredentialAlias(params.refId)
+    return {
+      meta,
+      nativeCredentialAlias: alias,
+      nativeCredentialPlaceholder: `\${credential:${alias}}`,
+      zeroPlaintext: true,
+    }
+  }
+
+  exportNativeCredentialBridgePlan(refs: readonly string[]): NativeCredentialBridgeEntry[] {
+    return refs.map((ref) => {
+      const alias = toNativeCredentialAlias(ref)
+      return {
+        keyseamRef: ref,
+        keyseamPlaceholder: `\${KEYSEAM_REF:${ref}}`,
+        nativeCredentialAlias: alias,
+        nativeCredentialPlaceholder: `\${credential:${alias}}`,
+      }
+    })
+  }
+
   get registeredMaskCount(): number {
     return this.#maskFingerprints.size
   }
+}
+
+export function toNativeCredentialAlias(refId: string): string {
+  const normalized = refId
+    .replace(/^keyseam:\/\//i, '')
+    .replace(/[^A-Za-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .toUpperCase()
+    .slice(0, 64)
+  return normalized.length > 0 ? normalized : 'KEYSEAM_CREDENTIAL'
 }

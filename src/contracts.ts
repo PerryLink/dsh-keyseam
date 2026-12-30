@@ -38,11 +38,39 @@ export interface ProviderHealth {
   platform: NodeJS.Platform
 }
 
+export interface HydrateSecretParams {
+  refId: string
+  provider: SecretProviderKind
+  allowedHosts: readonly string[]
+  allowedPlugins: readonly string[]
+  /** Host-side only: supplied interactively by the user; never serialized or returned. */
+  value: string
+  /** Explicit user confirmation gate required before writing a migrated ref. */
+  confirmedByUser: boolean
+  expiresAt?: string
+}
+
+export interface HydrateSecretResult {
+  meta: SecretRefMeta
+  nativeCredentialAlias: string
+  nativeCredentialPlaceholder: string
+  zeroPlaintext: true
+}
+
+export interface NativeCredentialBridgeEntry {
+  keyseamRef: string
+  keyseamPlaceholder: string
+  nativeCredentialAlias: string
+  nativeCredentialPlaceholder: string
+}
+
 export interface PerrylinkSecretService {
   listRefs(callerPluginId: string): Promise<SecretRefMeta[]>
   checkHealth(): Promise<ProviderHealth[]>
   acquireLease(params: AcquireLeaseParams): Promise<SecretLease>
   registerMaskFingerprint?: (fingerprint: string) => void
+  hydrateRef?(params: HydrateSecretParams): Promise<HydrateSecretResult>
+  exportNativeCredentialBridgePlan?(refs: readonly string[]): NativeCredentialBridgeEntry[]
 }
 
 export interface SecretSeamConfig {
