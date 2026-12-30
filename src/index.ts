@@ -8,6 +8,7 @@ import {
 import { HostSecretVault } from './core.js'
 import { enforceSummaryBudget } from './guards.js'
 import { formatSetupHintText, toStructuredSetupHint, type SetupHintPayload } from './internal/setup-hint.js'
+import { isFiberLive } from '@perrylink/dsh-core/runtime/lifecycle'
 
 export * from './contracts.js'
 export * from './core.js'
@@ -146,8 +147,7 @@ export async function apply(
   ctx: SecretSeamContext,
   rawConfig: Partial<SecretSeamConfig> = {},
 ): Promise<void> {
-  const fiber = (ctx as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
-  if (fiber?.isDisposed || fiber?.signal?.aborted) return
+  if (!isFiberLive(ctx)) return
   const config: SecretSeamConfig = { ...DEFAULT_SECRET_SEAM_CONFIG, ...rawConfig }
   const vault = new HostSecretVault(config, {
     onRegisterMask: (fp) => ctx.get('dshMask')?.registerFingerprint?.(fp),
